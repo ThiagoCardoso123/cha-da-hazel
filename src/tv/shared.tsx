@@ -22,7 +22,7 @@ export interface TvContent {
 /** Texto central para estados vazios da TV. */
 export function TvEmpty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="absolute flex flex-col items-center text-center" style={{ left: 200, right: 520, top: 300 }}>
+    <div className="absolute flex flex-col items-center text-center" style={{ left: 300, right: 300, top: 300 }}>
       <Sunflower size={150} seed="tv-vazio" />
       <p className="font-hand m-0 text-bark" style={{ fontSize: 62 }}>{title}</p>
       {children && <p className="m-0 text-bark-soft" style={{ fontSize: 32, maxWidth: 900 }}>{children}</p>}

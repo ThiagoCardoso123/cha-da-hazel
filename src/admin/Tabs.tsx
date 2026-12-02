@@ -72,6 +72,16 @@ export function TvTab({ live }: { live: Live }) {
   if (!ev) return <p className="text-bark-soft">Carregando…</p>;
   const tvLink = secret ? `${PUBLIC_URL}/tv?k=${secret.tv_key}` : '';
 
+  const guestLink = secret ? `${PUBLIC_URL}/?c=${encodeURIComponent(secret.join_code)}` : '';
+  const copyGuest = async () => {
+    try {
+      await navigator.clipboard.writeText(guestLink);
+      setNote('Link dos convidados copiado.');
+    } catch {
+      setNote('Não foi possível copiar. Selecione o link e copie manualmente.');
+    }
+  };
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(tvLink);
@@ -89,7 +99,7 @@ export function TvTab({ live }: { live: Live }) {
     setLocalError(null);
     try {
       await setJoinCode(clean);
-      setNote('Código do evento atualizado. O QR Code da TV muda em até 1 minuto (ou recarregue a TV).');
+      setNote('Código do evento atualizado. QR Codes já impressos ou enviados deixam de entrar direto: gere um novo com o link abaixo.');
       loadSecret();
     } catch (err) {
       setLocalError(errorText(errorCode(err)));
@@ -171,13 +181,21 @@ export function TvTab({ live }: { live: Live }) {
 
       <Section title="Código do evento">
         <form onSubmit={saveCode}>
-          <p className="m-0 mb-2 text-bark-soft">Já vai dentro do QR Code. Quem digitar o endereço à mão informa este código, mostrado na TV.</p>
+          <p className="m-0 mb-2 text-bark-soft">Quem entra pelo link ou QR Code dos convidados não precisa digitar. Quem abre só o endereço informa este código.</p>
           <div className="flex gap-2">
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={12} aria-label="Código do evento"
               autoCapitalize="characters" spellCheck={false} className={`${field} tracking-widest`} />
             <Button type="submit" variant="soft" busy={working} disabled={!secret || code.trim().toUpperCase() === secret.join_code}>Salvar</Button>
           </div>
         </form>
+        {secret && (
+          <div className="mt-4">
+            <p className="m-0 mb-1 font-bold">Link dos convidados</p>
+            <p className="m-0 mb-2 text-bark-soft">A TV não mostra mais o QR Code. Envie este link no grupo ou use-o para gerar o QR Code do convite.</p>
+            <input readOnly value={guestLink} aria-label="Link dos convidados" onFocus={(e) => e.target.select()} className={`${field} text-base`} />
+            <Button variant="soft" className="mt-2 w-full" onClick={() => void copyGuest()}>Copiar link dos convidados</Button>
+          </div>
+        )}
       </Section>
 
       {localError && <div className="mb-4"><Notice>{localError}</Notice></div>}

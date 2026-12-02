@@ -12,7 +12,7 @@ const ERRORS: Record<string, string> = {
   event_closed: 'O Chá da Hazel foi encerrado e não recebe novos envios.',
   activity_closed: 'Esta atividade está fechada agora.',
   rate_limited: 'Muitos envios seguidos. Espere um minutinho e tente de novo.',
-  invalid_code: 'Código não confere. Ele aparece na TV, abaixo do QR Code.',
+  invalid_code: 'Código não confere. Peça o código do evento aos pais da Hazel.',
   too_many_attempts: 'Muitas tentativas. Espere 10 minutos e tente de novo.',
   invalid_name: 'Escreva um nome com até 30 letras.',
   invalid_body: 'O recado precisa ter entre 1 e 280 caracteres.',

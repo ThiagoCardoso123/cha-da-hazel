@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import {
   approvedMessages, approvedPhotos, configured, ensureAnonSession, errorCode, fetchFlowers, initApi,
-  photoUrls, tvClaim, tvJoinCode, whoami,
+  photoUrls, tvClaim, whoami,
 } from '../lib/api';
-import { PUBLIC_URL } from '../lib/supabase';
 import type { Flower, Message, Photo } from '../lib/types';
 import { useLive } from '../lib/useLive';
 import { errorText } from '../lib/util';
@@ -18,7 +16,6 @@ import { STAGE_H, STAGE_W, type TvContent } from './shared';
 export default function TvApp() {
   const [boot, setBoot] = useState<'loading' | 'pair' | 'error' | 'ready'>('loading');
   const [bootError, setBootError] = useState('server');
-  const [joinCode, setJoinCode] = useState('');
 
   const start = useCallback(async (typedKey?: string) => {
     setBoot('loading');
@@ -34,7 +31,6 @@ export default function TvApp() {
       }
       // a chave sai do endereço: não fica visível na TV nem no histórico
       window.history.replaceState(null, '', window.location.pathname);
-      setJoinCode(await tvJoinCode());
       setBoot('ready');
     } catch (e) {
       const code = errorCode(e);
@@ -57,7 +53,7 @@ export default function TvApp() {
       </div>
     );
   }
-  return <Screen joinCode={joinCode} />;
+  return <Screen />;
 }
 
 function Pairing({ error, onSubmit }: { error: string | null; onSubmit: (key: string) => void }) {
@@ -171,17 +167,8 @@ function useTvContent(version: number | undefined): TvContent {
 
 // ------------------------------------------------------------------ palco 16:9
 
-function Screen({ joinCode: initialCode }: { joinCode: string }) {
+function Screen() {
   const live = useLive(true);
-  const [joinCode, setJoinCode] = useState(initialCode);
-
-  // Se os pais trocarem o código do evento, o QR Code acompanha em até 1 minuto.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      tvJoinCode().then(setJoinCode).catch(() => undefined);
-    }, 60000);
-    return () => window.clearInterval(id);
-  }, []);
   const content = useTvContent(live.event?.content_version);
   const [scale, setScale] = useState(1);
   const [controls, setControls] = useState(true);
@@ -250,7 +237,6 @@ function Screen({ joinCode: initialCode }: { joinCode: string }) {
 
   const ev = live.event;
   const mode = ev?.tv_mode ?? 'garden';
-  const showQr = Boolean(ev && !ev.is_closed && mode !== 'closing');
 
   return (
     <div className={`fixed inset-0 overflow-hidden bg-[#f6ecd0] ${controls ? '' : 'cursor-none'}`}>
@@ -270,7 +256,9 @@ function Screen({ joinCode: initialCode }: { joinCode: string }) {
         </div>
 
         {mode !== 'closing' && <Title compact={mode !== 'garden'} />}
-        {showQr && <QrCard joinCode={joinCode} />}
+        <p className="font-hand absolute inset-x-0 m-0 text-center text-bark-soft" style={{ bottom: 4, fontSize: 24, lineHeight: 1.5 }}>
+          <span className="rounded-full bg-paper/90 px-6 py-1">Desenvolvido pelo papai ♥</span>
+        </p>
 
         {offlineShown && (
           <div role="status" className="anim-fade absolute bottom-[54px] left-[96px] flex items-center gap-3 rounded-full bg-paper/90 px-6 py-3 text-[24px] text-bark-soft">
@@ -319,27 +307,6 @@ function Title({ compact }: { compact: boolean }) {
           Hoje, cada um de vocês faz parte da nossa história.
         </p>
       )}
-    </div>
-  );
-}
-
-function QrCard({ joinCode }: { joinCode: string }) {
-  const url = `${PUBLIC_URL}/?c=${encodeURIComponent(joinCode)}`;
-  const short = PUBLIC_URL.replace(/^https?:\/\//, '');
-  return (
-    <div className="absolute rounded-[28px] bg-paper text-center shadow-[0_5px_0_rgba(138,90,59,0.12)]"
-      style={{ right: 96, top: 54, width: 262, padding: '16px 16px 8px' }}>
-      <p className="m-0 font-bold text-bark" style={{ fontSize: 23, lineHeight: 1.15 }}>Participe pelo celular</p>
-      <div className="mx-auto mt-2 rounded-xl bg-white p-2" style={{ width: 206 }}>
-        <QRCodeSVG value={url} size={190} level="M" bgColor="#ffffff" fgColor="#3d2c1f" />
-      </div>
-      <p className="m-0 mt-2 break-all text-bark" style={{ fontSize: short.length > 24 ? 16 : 19, lineHeight: 1.2 }}>{short}</p>
-      <p className="m-0 text-bark-soft" style={{ fontSize: 18 }}>
-        código <strong className="tracking-widest text-bark" style={{ fontSize: 23 }}>{joinCode}</strong>
-      </p>
-      <p className="font-hand m-0 mt-1 border-t border-butter-deep/60 pt-1 text-bark-soft" style={{ fontSize: 17, lineHeight: 1.5 }}>
-        Desenvolvido pelo papai ♥
-      </p>
     </div>
   );
 }

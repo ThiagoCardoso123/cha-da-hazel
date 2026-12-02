@@ -5,7 +5,7 @@ export const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\
 export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
 export const configured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
-/** Endereço público usado no QR Code (cai no endereço atual se não configurado). */
+/** Endereço público usado nos links do painel (cai no endereço atual se não configurado). */
 export const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/+$/, '');
 
 export const PHOTO_BUCKET = 'hazel-photos';

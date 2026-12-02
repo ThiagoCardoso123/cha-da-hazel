@@ -6,7 +6,7 @@
 2. Aba **TV → Ligar a TV → Copiar link**. Envie o link para o computador ligado à TV (por e-mail ou mensagem para você mesmo) e abra no Chrome ou Edge.
 3. Na TV, clique em **Entrar em tela cheia** (ou tecla **F**). O aviso some sozinho; mexer o mouse traz o botão de volta.
 4. No computador, desative suspensão e proteção de tela. O site pede ao navegador para manter a tela ligada, mas não controla a energia nem as configurações da TV.
-5. Teste com um celular: aponte para o QR Code, entre, mande um recado e veja o girassol nascer na TV.
+5. A TV não mostra QR Code: os convidados entram pelo QR Code do convite ou pelo link em **TV → Código do evento → Link dos convidados**. Teste com um celular: entre, mande um recado e veja o girassol nascer na TV.
 
 ## Durante a festa (tudo pelo celular)
 
@@ -55,7 +55,7 @@ Lembre: as perguntas sugeridas começam como enquete. Para valer como quiz, edit
 | TV mostra “Reconectando” | Ela continua de onde parou e se atualiza ao voltar. Se demorar, recarregue a página (F5): a sessão e o jardim são mantidos. |
 | TV pede a chave de novo | Abra outra vez o link de **TV → Ligar a TV**. |
 | Convidado vê “Muita gente entrando ao mesmo tempo” | É o limite de logins anônimos por IP (README, passo 1.3). Na hora, peça para usar dados móveis em vez do Wi-Fi. |
-| Convidado sem câmera de QR | Digitar o endereço e o código que aparecem na TV. |
+| Convidado sem câmera de QR | Mandar o link dos convidados, ou ditar o endereço e o código do evento. |
 | Internet do local caiu | Os textos digitados ficam guardados no celular; é só tentar de novo quando voltar. Nada é confirmado antes da resposta do servidor. |
 | Link da TV vazou | **TV → Trocar a chave da TV**. |
 

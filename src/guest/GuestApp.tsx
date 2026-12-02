@@ -199,7 +199,7 @@ function Welcome({ closed, onJoined }: { closed: boolean; onJoined: (p: Particip
                 aria-describedby="codigo-ajuda"
                 className="w-full rounded-2xl border-2 border-butter-deep bg-paper px-4 py-3 text-xl tracking-widest"
               />
-              <p id="codigo-ajuda" className="m-0 mt-1 text-sm text-bark-soft">Aparece na TV, abaixo do QR Code.</p>
+              <p id="codigo-ajuda" className="m-0 mt-1 text-sm text-bark-soft">Peça aos pais da Hazel, ou entre pelo QR Code do convite.</p>
             </div>
           )}
           {error && <div className="mt-4"><Notice>{errorText(error)}</Notice></div>}

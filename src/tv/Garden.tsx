@@ -147,7 +147,7 @@ function MessageCard({ message }: { message: Message }) {
   const len = message.body.length;
   const fontSize = len <= 70 ? 66 : len <= 140 ? 54 : len <= 210 ? 46 : 40;
   return (
-    <div className="absolute inset-0 flex items-center justify-center" style={{ paddingRight: 300, paddingTop: 120 }}>
+    <div className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: 120 }}>
       <div className="anim-fade absolute inset-0 bg-cream/60" />
       <figure className="anim-card relative m-0 rounded-[44px] bg-paper shadow-[0_10px_0_rgba(138,90,59,0.14)]"
         style={{ width: 1180, padding: '64px 76px 52px', transform: 'rotate(-0.6deg)' }}>
@@ -239,10 +239,10 @@ export function GardenMode({ content, seconds }: { content: TvContent; seconds: 
         </div>
       )}
       {flowers.length === 0 && !card && (
-        <div className="absolute text-center" style={{ left: 300, right: 520, top: 360 }}>
+        <div className="absolute text-center" style={{ left: 360, right: 360, top: 360 }}>
           <p className="font-hand m-0 text-bark" style={{ fontSize: 58 }}>O jardim espera o primeiro girassol</p>
           <p className="m-0 text-bark-soft" style={{ fontSize: 32 }}>
-            Aponte a câmera para o QR Code e escreva um recado para a Hazel. Cada recado faz nascer uma flor com o seu nome.
+            Abra o Chá da Hazel no celular e escreva um recado para a Hazel. Cada recado faz nascer uma flor com o seu nome.
           </p>
         </div>
       )}
@@ -258,9 +258,6 @@ export function ClosingMode({ content }: { content: TvContent }) {
   return (
     <div className="absolute inset-0">
       <FlowerField flowers={content.flowers} fresh={none} pagerTop={430} roamingBee />
-      <p className="font-hand anim-fade absolute inset-x-0 m-0 text-center text-bark-soft" style={{ bottom: 4, fontSize: 24, lineHeight: 1.5, animationDelay: '1.2s' }}>
-        <span className="rounded-full bg-paper/90 px-6 py-1">Desenvolvido pelo papai ♥</span>
-      </p>
       <div className="absolute text-center" style={{ left: 120, right: 120, top: 70 }}>
         <p className="font-hand anim-rise m-0 text-bark" style={{ fontSize: 88, lineHeight: 1.5 }}>
           Hazel, antes mesmo de chegar,

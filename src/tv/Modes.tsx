@@ -38,7 +38,7 @@ export function AlbumMode({ content, seconds }: { content: TvContent; seconds: n
 
   const photo = ready[index % count];
   return (
-    <div className="absolute" style={{ left: 96, top: 170, width: 1340, height: 850 }}>
+    <div className="absolute" style={{ left: 290, top: 170, width: 1340, height: 850 }}>
       <figure key={photo.id} className="anim-fade absolute inset-0 m-0 flex flex-col rounded-[40px] bg-paper shadow-[0_10px_0_rgba(138,90,59,0.14)]"
         style={{ padding: 28 }}>
         {/* object-contain: a foto aparece inteira, sem cortar rostos */}
@@ -88,7 +88,7 @@ export function BingoMode({ version }: { version: number }) {
   const earlier = drawn.slice(0, -1).reverse();
   const wordSize = current.length <= 8 ? 190 : current.length <= 11 ? 150 : 124;
   return (
-    <div className="absolute" style={{ left: 96, top: 150, width: 1360, height: 880 }}>
+    <div className="absolute" style={{ left: 280, top: 150, width: 1360, height: 880 }}>
       <p className="m-0 font-bold text-leaf-deep" style={{ fontSize: 34 }}>
         Hora do bingo <span className="font-normal text-bark-soft">palavra {drawn.length} de {total}</span>
       </p>
@@ -177,7 +177,7 @@ export function QuizMode({ live }: { live: Live }) {
         })}
       </div>
 
-      <div className="absolute flex flex-col items-center text-center" style={{ right: 0, top: 380, width: 330 }}>
+      <div className="absolute flex flex-col items-center text-center" style={{ right: 0, top: 300, width: 380 }}>
         {open && (
           <div className="relative" style={{ width: 230, height: 230 }} role="timer" aria-label={`${left} segundos restantes`}>
             <svg width="230" height="230" viewBox="0 0 230 230" aria-hidden="true">
@@ -239,7 +239,7 @@ export function GuessesMode() {
   const panel = 'absolute rounded-[36px] bg-paper/95 shadow-[0_6px_0_rgba(138,90,59,0.12)]';
 
   return (
-    <div className="absolute" style={{ left: 96, top: 170, width: 1340, height: 850 }}>
+    <div className="absolute" style={{ left: 290, top: 170, width: 1340, height: 850 }}>
       <p className="m-0 text-bark" style={{ fontSize: 40 }}>
         <strong>{data.total}</strong> {data.total === 1 ? 'palpite' : 'palpites'} até agora. É só brincadeira: quem decide é a Hazel.
       </p>
