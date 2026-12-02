@@ -29,7 +29,7 @@
 3. **Revelar resposta e resultado** (quiz) ou **Mostrar resultado** (enquete). Antes disso ninguém vê resposta nem placar.
 4. **Tirar da tela** e volte a TV para o **Jardim ao vivo**, ou coloque a próxima pergunta.
 
-No painel, cada pergunta que já foi ao ar fica esmaecida, com o selo **Já foi ao ar**, e o botão passa a pedir confirmação antes de repetir. As que faltam continuam em destaque.
+No painel, cada pergunta que já foi ao ar fica esmaecida, com o selo **Já foi ao ar**, e o botão passa a pedir confirmação antes de repetir. As que faltam continuam em destaque. Para recomeçar do zero, use **Limpar histórico** ao lado do contador: ele apaga as rodadas, os votos e os resultados já feitos, e mantém as perguntas.
 
 ### Hora do bingo
 

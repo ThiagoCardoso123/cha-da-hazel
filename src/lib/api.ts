@@ -411,6 +411,11 @@ export async function questionUsage(): Promise<Record<string, QuestionUsage>> {
   return out;
 }
 
+/** Apaga todas as rodadas, votos e resultados do quiz. As perguntas ficam. */
+export async function quizReset(): Promise<void> {
+  await rpc('admin_quiz_reset');
+}
+
 export async function saveQuestion(q: Omit<Question, 'id'> & { id?: string }): Promise<void> {
   const row = {
     kind: q.kind,

@@ -283,4 +283,17 @@ select t.ok('bingo: desfazer devolve a última', (select count(*) from public.bi
 select public.admin_bingo_reset();
 select t.ok('bingo: recomeçar esvazia os sorteios e mantém as palavras', (select count(*) from public.bingo_draws) = 0 and (select count(*) from public.bingo_words) = 54);
 reset role;
+-- ===== limpar o histórico do quiz =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'carla', false);
+select t.ok('limpar quiz: convidado não pode', (public.admin_quiz_reset()->>'error') = 'forbidden');
+select set_config('request.jwt.claim.sub', :'admin', false);
+select t.ok('limpar quiz: havia rodadas e votos', (select count(*) from public.quiz_rounds) >= 2 and (select count(*) from public.quiz_votes) >= 2);
+select (public.admin_open_round((select id from public.quiz_questions order by position limit 1))->>'round_id') as rid3 \gset
+select t.ok('limpar quiz: apaga inclusive a rodada aberta', (public.admin_quiz_reset()->>'rounds')::int >= 3);
+select t.ok('limpar quiz: sem rodadas, votos nem gabaritos', (select count(*) from public.quiz_rounds) = 0 and (select count(*) from public.quiz_votes) = 0 and (select count(*) from public.quiz_round_keys) = 0);
+select t.ok('limpar quiz: nada no ar', (select current_round_id is null from public.event));
+select t.ok('limpar quiz: perguntas preservadas', (select count(*) from public.quiz_questions) >= 5);
+select t.ok('limpar quiz: dá para abrir rodada de novo', (public.admin_open_round((select id from public.quiz_questions order by position limit 1))->>'ok')::boolean);
+reset role;
 \echo TODAS AS VERIFICACOES PASSARAM

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   allGuesses, bingoDraw, bingoReset, bingoState, bingoUndo, closeRound, deleteQuestion, downloadPhoto, errorCode, getPrivate, listMessages, listPhotos,
-  listQuestions, openRound, questionUsage, revealRound, rotateTvKey, saveQuestion, setJoinCode, updateEvent,
+  listQuestions, openRound, questionUsage, quizReset, revealRound, rotateTvKey, saveQuestion, setJoinCode, updateEvent,
 } from '../lib/api';
 import { PUBLIC_URL } from '../lib/supabase';
 import type { AdminStats, BingoState, EventPrivate, EventState, Question, QuestionUsage, RoundKind, TvMode } from '../lib/types';
@@ -273,6 +273,7 @@ export function QuizTab({ live }: { live: Live }) {
   const [confirmDelete, setConfirmDelete] = useState<Question | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmAgain, setConfirmAgain] = useState<Question | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [usage, setUsage] = useState<Record<string, QuestionUsage>>({});
   const { patch } = usePatch(live);
   const round = live.round;
@@ -315,6 +316,12 @@ export function QuizTab({ live }: { live: Live }) {
     if (round && round.status === 'open') await closeRound(round.id);
     await patch({ current_round_id: null });
     setConfirmClear(false);
+  });
+
+  const resetHistory = () => run('reset', async () => {
+    await quizReset();
+    setConfirmReset(false);
+    setUsage({});
   });
 
   const remove = (q: Question) => run(`del-${q.id}`, async () => {
@@ -391,6 +398,15 @@ export function QuizTab({ live }: { live: Live }) {
                   ? 'Todas as perguntas já foram ao ar.'
                   : `${done} de ${questions.length} já foram ao ar. As que faltam estão em destaque.`;
             })()}
+            {Object.keys(usage).length > 0 && (
+              <>
+                {' '}
+                <button type="button" onClick={() => setConfirmReset(true)} disabled={busy !== null}
+                  className="min-h-11 font-bold text-leaf-deep underline underline-offset-4 disabled:opacity-50">
+                  Limpar histórico
+                </button>
+              </>
+            )}
           </p>
         )}
         <div className="grid gap-3">
@@ -439,6 +455,11 @@ export function QuizTab({ live }: { live: Live }) {
         <Confirm title="Excluir esta pergunta?" confirmLabel="Excluir pergunta" busy={busy === `del-${confirmDelete.id}`}
           body={<>“{confirmDelete.prompt}” sai da lista. Rodadas já realizadas e seus votos continuam guardados.</>}
           onConfirm={() => void remove(confirmDelete)} onCancel={() => setConfirmDelete(null)} />
+      )}
+      {confirmReset && (
+        <Confirm title="Limpar o histórico do quiz?" confirmLabel="Limpar histórico" busy={busy === 'reset'}
+          body={<>Todas as perguntas voltam a ficar como “ainda não foi ao ar”. As rodadas já feitas, com os votos e resultados, são apagadas de vez{running ? ', inclusive a que está aberta agora' : ''}. As perguntas continuam cadastradas.</>}
+          onConfirm={() => void resetHistory()} onCancel={() => setConfirmReset(false)} />
       )}
       {confirmAgain && (
         <Confirm title="Esta pergunta já foi ao ar" confirmLabel="Colocar de novo" busy={busy === confirmAgain.id}
