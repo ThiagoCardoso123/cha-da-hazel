@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { Flower, Message } from '../lib/types';
 import { hash } from '../lib/util';
 import { Bee, SunflowerHead } from '../art/Art';
@@ -83,6 +83,72 @@ function Planted({ flower, index, fresh }: { flower: Flower; index: number; fres
   );
 }
 
+const FLIGHT_MS = 2600;
+const skySpot = () => ({ x: 260 + Math.random() * 1000, y: 430 + Math.random() * 70 });
+
+/** Uma abelha solta: pula de flor em flor (e às vezes dá uma volta no céu), sem dividir flor com outra. */
+function FreeBee({ index, visible, taken }: { index: number; visible: Flower[]; taken: MutableRefObject<Set<number>> }) {
+  const fromLeft = index % 2 === 0;
+  const [pos, setPos] = useState({ x: fromLeft ? -120 : 2040, y: 380 + ((index * 67) % 200), left: !fromLeft });
+  const [landed, setLanded] = useState(false);
+  const mine = useRef(-1);
+  // a lista é recriada a cada atualização da TV; a referência evita reiniciar o voo por isso
+  const flowersNow = useRef(visible);
+  flowersNow.current = visible;
+
+  useEffect(() => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let timer = 0;
+    const hop = () => {
+      taken.current.delete(mine.current);
+      mine.current = -1;
+      const list = flowersNow.current;
+      const free = list.map((_, i) => i).filter((i) => !taken.current.has(i));
+      let to = { x: 200 + Math.random() * 1500, y: 400 + Math.random() * 110 };
+      let onFlower = false;
+      if (free.length > 0 && (still || Math.random() < 0.75)) {
+        const i = free[Math.floor(Math.random() * free.length)];
+        const spot = spotOf(list[i], i);
+        to = { x: spot.x - 24, y: spot.y - spot.size / 2 - 22 };
+        mine.current = i;
+        taken.current.add(i);
+        onFlower = true;
+      }
+      setLanded(false);
+      setPos((p) => ({ x: to.x, y: to.y, left: to.x < p.x }));
+      if (onFlower) window.setTimeout(() => setLanded(true), FLIGHT_MS);
+      // com movimento reduzido, cada abelha pousa uma vez e fica
+      if (!still) timer = window.setTimeout(hop, FLIGHT_MS + 2500 + Math.random() * 4500);
+    };
+    timer = window.setTimeout(hop, 600 + index * 900);
+    return () => {
+      window.clearTimeout(timer);
+      taken.current.delete(mine.current);
+    };
+  }, [index, taken]);
+
+  const size = 50 + ((index * 7) % 16);
+  return (
+    <div className="absolute left-0 top-0" aria-hidden="true"
+      style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, transition: `transform ${FLIGHT_MS}ms cubic-bezier(0.45, 0.05, 0.3, 1)`, willChange: 'transform' }}>
+      <div style={{ transform: pos.left ? 'scaleX(-1)' : undefined }}>
+        <div className={landed ? '' : 'bee-bob'} style={{ animationDelay: `${-index * 0.3}s` }}><Bee size={size} /></div>
+      </div>
+    </div>
+  );
+}
+
+/** Várias abelhas para o encerramento: mais flores, mais abelhas (de 2 a 7). */
+function Swarm({ visible }: { visible: Flower[] }) {
+  const taken = useRef<Set<number>>(new Set());
+  const count = Math.min(7, Math.max(2, Math.round(visible.length / 3)));
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => <FreeBee key={i} index={i} visible={visible} taken={taken} />)}
+    </>
+  );
+}
+
 /**
  * Jardim paginado: 21 flores por página, páginas alternando sozinhas.
  * `focusId` leva o jardim à página daquela flor e segura a troca enquanto durar.
@@ -127,11 +193,7 @@ export function FlowerField({ flowers, fresh, pagerTop = 296, focusId = null, ro
           <Bed index={row} />
         </div>
       ))}
-      {roamingBee && flowers.length > 0 && (
-        <div className="bee absolute left-0 top-0">
-          <div className="bee-bob"><Bee /></div>
-        </div>
-      )}
+      {roamingBee && visible.length > 0 && <Swarm key={current} visible={visible} />}
       {pages > 1 && (
         <p className="absolute m-0 rounded-full bg-paper/85 px-5 text-bark-soft" style={{ left: 96, top: pagerTop, fontSize: 24, lineHeight: '44px' }}>
           Jardim {current + 1} de {pages} ({flowers.length} girassóis)
@@ -160,9 +222,6 @@ function MessageCard({ message }: { message: Message }) {
     </div>
   );
 }
-
-const FLIGHT_MS = 2600;
-const skySpot = () => ({ x: 260 + Math.random() * 1000, y: 430 + Math.random() * 70 });
 
 export function GardenMode({ content, seconds }: { content: TvContent; seconds: number }) {
   const { flowers, messages, queue, queueSignal, fresh } = content;
