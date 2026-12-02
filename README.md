@@ -25,7 +25,7 @@ Guia do dia da festa: [`docs/OPERACAO.md`](docs/OPERACAO.md). O que foi testado 
 1. Crie um projeto em <https://supabase.com> (o plano gratuito atende uma festa).
 2. **Authentication → Sign In / Providers**: ative **Allow anonymous sign-ins**. É o que permite entrar sem cadastro.
 3. **Authentication → Rate Limits**: aumente o limite de **logins anônimos** (o padrão é 30 por hora *por endereço IP*, e todo o Wi-Fi da festa conta como um IP só). Coloque um valor folgado, por exemplo 300. **Sem isso, o 31º convidado no mesmo Wi-Fi não consegue entrar.** Confira esse ajuste no painel antes do evento.
-4. **SQL Editor**: cole e rode, na ordem e uma única vez cada, os arquivos de `supabase/migrations/` (`0001_cha_da_hazel.sql` e `0002_publicacao_direta.sql`). Ele cria tabelas, permissões, funções, o bucket privado de fotos e liga o tempo real.
+4. **SQL Editor**: cole e rode, na ordem e uma única vez cada, os arquivos de `supabase/migrations/` (`0001_cha_da_hazel.sql`, `0002_publicacao_direta.sql` e `0003_bingo.sql`). Ele cria tabelas, permissões, funções, o bucket privado de fotos e liga o tempo real.
 
 ### 2. Criar o administrador inicial
 

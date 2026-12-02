@@ -36,6 +36,7 @@ const ERRORS: Record<string, string> = {
   round_in_progress: 'Já existe uma rodada aberta. Encerre-a antes de abrir outra.',
   still_open: 'A rodada ainda está aberta. Encerre antes de revelar.',
   not_found: 'Este item não existe mais.',
+  bingo_done: 'Todas as palavras já foram sorteadas.',
 };
 
 export function errorText(code: string): string {

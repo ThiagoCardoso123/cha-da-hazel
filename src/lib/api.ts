@@ -5,8 +5,8 @@
  */
 import { PHOTO_BUCKET, SUPABASE_KEY, SUPABASE_URL, configured, initClient, sb } from './supabase';
 import type {
-  AdminStats, Area, EventPrivate, EventState, Flower, Guess, GuessSummary, LooksLike,
-  Message, ModStatus, Participant, Photo, Question, Round, WhoAmI,
+  AdminStats, Area, BingoState, EventPrivate, EventState, Flower, Guess, GuessSummary, LooksLike,
+  Message, ModStatus, Participant, Photo, Question, QuestionUsage, Round, WhoAmI,
 } from './types';
 
 export { configured };
@@ -328,6 +328,30 @@ export function guessSummary(): Promise<GuessSummary> {
   return rpc<GuessSummary>('guess_summary');
 }
 
+// ------------------------------------------------------------------ bingo (TV e pais)
+
+export async function bingoState(): Promise<BingoState> {
+  const [words, draws] = await Promise.all([
+    run<{ id: number; word: string }[]>(sb().from('bingo_words').select('id,word')),
+    run<{ word_id: number; seq: number }[]>(sb().from('bingo_draws').select('word_id,seq').order('seq', { ascending: true })),
+  ]);
+  const byId = new Map(words.map((w) => [w.id, w.word]));
+  return { total: words.length, drawn: draws.map((d) => byId.get(d.word_id) ?? '').filter(Boolean) };
+}
+
+export async function bingoDraw(): Promise<string> {
+  const r = await rpc<{ word: string }>('admin_bingo_draw');
+  return r.word;
+}
+
+export async function bingoUndo(): Promise<void> {
+  await rpc('admin_bingo_undo');
+}
+
+export async function bingoReset(): Promise<void> {
+  await rpc('admin_bingo_reset');
+}
+
 // ------------------------------------------------------------------ pais
 
 export function adminStats(): Promise<AdminStats> {
@@ -371,6 +395,20 @@ export function listQuestions(): Promise<Question[]> {
   return run<Question[]>(
     sb().from('quiz_questions').select('*').order('position', { ascending: true }).order('created_at', { ascending: true }),
   );
+}
+
+/** Rodadas já realizadas, agrupadas por pergunta. */
+export async function questionUsage(): Promise<Record<string, QuestionUsage>> {
+  const rows = await run<{ question_id: string | null; total_votes: number }[]>(
+    sb().from('quiz_rounds').select('question_id,total_votes'),
+  );
+  const out: Record<string, QuestionUsage> = {};
+  for (const r of rows) {
+    if (!r.question_id) continue;
+    const u = out[r.question_id] ?? { times: 0, votes: 0 };
+    out[r.question_id] = { times: u.times + 1, votes: u.votes + r.total_votes };
+  }
+  return out;
 }
 
 export async function saveQuestion(q: Omit<Question, 'id'> & { id?: string }): Promise<void> {

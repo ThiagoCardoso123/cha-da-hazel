@@ -1,5 +1,5 @@
 export type Area = 'guest' | 'tv' | 'admin';
-export type TvMode = 'garden' | 'album' | 'quiz' | 'guesses' | 'closing';
+export type TvMode = 'garden' | 'album' | 'bingo' | 'quiz' | 'guesses' | 'closing';
 export type ModStatus = 'pending' | 'approved' | 'rejected' | 'removed';
 export type RoundKind = 'quiz' | 'poll';
 export type LooksLike = 'mom' | 'dad' | 'mix';
@@ -102,6 +102,18 @@ export interface Round {
   total_votes: number;
   results: number[] | null;
   correct_index: number | null;
+}
+
+/** Estado do bingo: todas as palavras e as já sorteadas, da primeira à mais recente. */
+export interface BingoState {
+  total: number;
+  drawn: string[];
+}
+
+/** Quantas vezes cada pergunta já foi ao ar (para o painel não repetir sem querer). */
+export interface QuestionUsage {
+  times: number;
+  votes: number;
 }
 
 export interface AdminStats {

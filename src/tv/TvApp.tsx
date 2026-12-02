@@ -11,7 +11,7 @@ import { errorText } from '../lib/util';
 import { ArtDefs, Rainbow, Sunflower } from '../art/Art';
 import { Button, Loading, NotConfigured, Notice } from '../ui';
 import { ClosingMode, GardenMode } from './Garden';
-import { AlbumMode, GuessesMode, QuizMode } from './Modes';
+import { AlbumMode, BingoMode, GuessesMode, QuizMode } from './Modes';
 
 import { STAGE_H, STAGE_W, type TvContent } from './shared';
 
@@ -263,6 +263,7 @@ function Screen({ joinCode: initialCode }: { joinCode: string }) {
         <div key={mode} className="anim-fade absolute inset-0">
           {mode === 'garden' && <GardenMode content={content} seconds={ev?.message_seconds ?? 10} />}
           {mode === 'album' && <AlbumMode content={content} seconds={ev?.photo_seconds ?? 7} />}
+          {mode === 'bingo' && <BingoMode version={ev?.content_version ?? 0} />}
           {mode === 'quiz' && <QuizMode live={live} />}
           {mode === 'guesses' && <GuessesMode />}
           {mode === 'closing' && <ClosingMode content={content} />}

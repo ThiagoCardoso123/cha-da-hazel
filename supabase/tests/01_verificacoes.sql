@@ -257,4 +257,30 @@ select t.ok('direto: pais retiram da TV', (public.admin_moderate('message', '100
 select set_config('request.jwt.claim.sub', :'tv', false);
 select t.ok('direto: retirado some da TV, com o girassol', (select count(*) from public.messages where body = 'Oi, Hazel!') = 0 and (select count(*) from public.garden_flowers where name = 'Carla') = 0);
 reset role;
+-- ===== bingo =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'carla', false);
+select t.ok('bingo: convidado não lê as palavras', (select count(*) from public.bingo_words) = 0 and (select count(*) from public.bingo_draws) = 0);
+select t.ok('bingo: convidado não sorteia', (public.admin_bingo_draw()->>'error') = 'forbidden');
+select t.ok('bingo: convidado não recomeça', (public.admin_bingo_reset()->>'error') = 'forbidden');
+select t.denied('bingo: convidado não grava sorteio direto', $$insert into public.bingo_draws (word_id) values (1)$$);
+select set_config('request.jwt.claim.sub', :'admin', false);
+select t.ok('bingo: 54 palavras cadastradas', (select count(*) from public.bingo_words) = 54);
+update public.event set tv_mode = 'bingo' where id = 1;
+select t.ok('bingo: modo da TV aceito', (select tv_mode from public.event) = 'bingo');
+select content_version as vb from public.event \gset
+select t.ok('bingo: primeiro sorteio', (public.admin_bingo_draw()->>'remaining')::int = 53);
+select t.ok('bingo: sorteio avisa a TV', (select content_version from public.event) = :vb + 1);
+select public.admin_bingo_draw() from generate_series(1, 53);
+select t.ok('bingo: 54 sorteios, nenhuma palavra repetida', (select count(*) from public.bingo_draws) = 54 and (select count(distinct word_id) from public.bingo_draws) = 54);
+select t.ok('bingo: acabou o saco', (public.admin_bingo_draw()->>'error') = 'bingo_done');
+select set_config('request.jwt.claim.sub', :'tv', false);
+select t.ok('bingo: TV lê as palavras sorteadas em ordem', (select count(*) from public.bingo_draws d join public.bingo_words w on w.id = d.word_id) = 54);
+select t.ok('bingo: TV não sorteia', (public.admin_bingo_draw()->>'error') = 'forbidden');
+select set_config('request.jwt.claim.sub', :'admin', false);
+select public.admin_bingo_undo();
+select t.ok('bingo: desfazer devolve a última', (select count(*) from public.bingo_draws) = 53 and (public.admin_bingo_draw()->>'remaining')::int = 0);
+select public.admin_bingo_reset();
+select t.ok('bingo: recomeçar esvazia os sorteios e mantém as palavras', (select count(*) from public.bingo_draws) = 0 and (select count(*) from public.bingo_words) = 54);
+reset role;
 \echo TODAS AS VERIFICACOES PASSARAM

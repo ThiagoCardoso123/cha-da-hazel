@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { guessSummary } from '../lib/api';
-import type { GuessSummary, Photo } from '../lib/types';
+import { bingoState, guessSummary } from '../lib/api';
+import type { BingoState, GuessSummary, Photo } from '../lib/types';
 import { useCountdown, type Live } from '../lib/useLive';
 import { formatCm, formatDay, formatKg, percent } from '../lib/util';
 import { OPTION_STYLES } from '../guest/Activities';
@@ -55,6 +55,57 @@ export function AlbumMode({ content, seconds }: { content: TvContent; seconds: n
         <p className="absolute m-0 text-bark-soft" style={{ right: 0, top: -52, fontSize: 26 }}>
           {(index % count) + 1} de {count}
         </p>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ hora do bingo
+
+export function BingoMode({ version }: { version: number }) {
+  const [state, setState] = useState<BingoState | null>(null);
+
+  // Atualiza quando o painel sorteia (aviso em tempo real) e, por segurança, a cada 5 s.
+  useEffect(() => {
+    let alive = true;
+    const load = () => bingoState().then((s) => { if (alive) setState(s); }).catch(() => undefined);
+    void load();
+    const id = window.setInterval(load, 5000);
+    return () => { alive = false; window.clearInterval(id); };
+  }, [version]);
+
+  if (!state) return null;
+  const { drawn, total } = state;
+  if (drawn.length === 0) {
+    return (
+      <TvEmpty title="Hora do bingo">
+        Cartelas na mão! A primeira palavra já vai aparecer aqui.
+      </TvEmpty>
+    );
+  }
+
+  const current = drawn[drawn.length - 1];
+  const earlier = drawn.slice(0, -1).reverse();
+  const wordSize = current.length <= 8 ? 190 : current.length <= 11 ? 150 : 124;
+  return (
+    <div className="absolute" style={{ left: 96, top: 150, width: 1360, height: 880 }}>
+      <p className="m-0 font-bold text-leaf-deep" style={{ fontSize: 34 }}>
+        Hora do bingo <span className="font-normal text-bark-soft">palavra {drawn.length} de {total}</span>
+      </p>
+      <div key={current} className="anim-card mt-3 flex items-center justify-center rounded-[44px] bg-paper text-center shadow-[0_10px_0_rgba(138,90,59,0.14)]"
+        style={{ height: 330, padding: '0 40px' }}>
+        <p className="m-0 font-bold text-bark" style={{ fontSize: wordSize, lineHeight: 1.05 }}>{current}</p>
+      </div>
+      {earlier.length > 0 && (
+        <>
+          <p className="m-0 mt-6 text-bark-soft" style={{ fontSize: 28 }}>Já saíram (a mais recente primeiro)</p>
+          <div className="mt-2 flex flex-wrap content-start gap-3 overflow-hidden" style={{ maxHeight: 420 }}>
+            {earlier.map((w, i) => (
+              <span key={w} className={`rounded-full px-5 font-bold text-bark ${i === 0 ? 'bg-butter-deep' : 'bg-paper/95'}`}
+                style={{ fontSize: 27, lineHeight: '46px' }}>{w}</span>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

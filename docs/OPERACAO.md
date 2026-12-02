@@ -19,6 +19,7 @@
 | Trocar o que a TV mostra | aba **TV** |
 | Mudar o tempo de cada recado ou foto | aba **TV → Tempo de exibição** |
 | Fazer uma pergunta | aba **Quiz → Colocar no ar** (a TV vai para o quiz sozinha) |
+| Sortear o bingo | aba **TV → Hora do bingo → Sortear próxima palavra** |
 | Pausar uma atividade | aba **Evento → Atividades** |
 
 ### Roteiro do quiz
@@ -27,6 +28,16 @@
 2. O tempo acaba sozinho, ou toque em **Encerrar agora**.
 3. **Revelar resposta e resultado** (quiz) ou **Mostrar resultado** (enquete). Antes disso ninguém vê resposta nem placar.
 4. **Tirar da tela** e volte a TV para o **Jardim ao vivo**, ou coloque a próxima pergunta.
+
+No painel, cada pergunta que já foi ao ar fica esmaecida, com o selo **Já foi ao ar**, e o botão passa a pedir confirmação antes de repetir. As que faltam continuam em destaque.
+
+### Hora do bingo
+
+1. Aba **TV → Hora do bingo**. A TV mostra "Cartelas na mão" até sair a primeira palavra.
+2. **Sortear próxima palavra**: a palavra aparece grande na TV e as anteriores ficam listadas embaixo. São 54 palavras e nenhuma se repete.
+3. **Desfazer última** devolve a palavra ao saco (toque sem querer). **Recomeçar** zera o sorteio para uma nova partida.
+
+O bingo é jogado com cartelas de papel: o site só sorteia e mostra as palavras. Para trocar a lista, edite a tabela `bingo_words` no Supabase.
 
 Lembre: as perguntas sugeridas começam como enquete. Para valer como quiz, edite e marque a resposta certa antes da festa.
 

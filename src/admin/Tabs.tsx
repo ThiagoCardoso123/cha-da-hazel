@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  allGuesses, closeRound, deleteQuestion, downloadPhoto, errorCode, getPrivate, listMessages, listPhotos,
-  listQuestions, openRound, revealRound, rotateTvKey, saveQuestion, setJoinCode, updateEvent,
+  allGuesses, bingoDraw, bingoReset, bingoState, bingoUndo, closeRound, deleteQuestion, downloadPhoto, errorCode, getPrivate, listMessages, listPhotos,
+  listQuestions, openRound, questionUsage, revealRound, rotateTvKey, saveQuestion, setJoinCode, updateEvent,
 } from '../lib/api';
 import { PUBLIC_URL } from '../lib/supabase';
-import type { AdminStats, EventPrivate, EventState, Question, RoundKind, TvMode } from '../lib/types';
+import type { AdminStats, BingoState, EventPrivate, EventState, Question, QuestionUsage, RoundKind, TvMode } from '../lib/types';
 import { useCountdown, type Live } from '../lib/useLive';
 import { STATUS_LABEL, errorText, makeZip, saveBlob, slug, toCsv } from '../lib/util';
 import { Button, Confirm, Empty, Notice } from '../ui';
@@ -48,6 +48,7 @@ function usePatch(live: Live) {
 const MODES: { id: TvMode; label: string; hint: string }[] = [
   { id: 'garden', label: 'Jardim ao vivo', hint: 'Girassóis e recados aprovados' },
   { id: 'album', label: 'Álbum da festa', hint: 'Fotos aprovadas em sequência' },
+  { id: 'bingo', label: 'Hora do bingo', hint: 'Sorteio das palavras, uma por vez' },
   { id: 'quiz', label: 'Hora do quiz', hint: 'Pergunta, contagem e resultado' },
   { id: 'guesses', label: 'Palpites', hint: 'Resumo dos palpites' },
   { id: 'closing', label: 'Encerramento', hint: 'Jardim completo e frase final' },
@@ -134,6 +135,8 @@ export function TvTab({ live }: { live: Live }) {
         </div>
       </Section>
 
+      {ev.tv_mode === 'bingo' && <BingoPanel version={ev.content_version} />}
+
       <Section title="Tempo de exibição">
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
@@ -189,6 +192,74 @@ export function TvTab({ live }: { live: Live }) {
   );
 }
 
+/** Sorteio do bingo. Aparece na aba TV enquanto a TV está em "Hora do bingo". */
+function BingoPanel({ version }: { version: number }) {
+  const [state, setState] = useState<BingoState | null>(null);
+  const [busy, setBusy] = useState<'draw' | 'undo' | 'reset' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<'undo' | 'reset' | null>(null);
+
+  const load = useCallback(() => {
+    bingoState().then(setState).catch(() => setError('network'));
+  }, []);
+  useEffect(load, [load, version]);
+
+  const act = async (kind: 'draw' | 'undo' | 'reset', fn: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(kind);
+    setError(null);
+    try {
+      await fn();
+      setState(await bingoState());
+    } catch (err) {
+      setError(errorCode(err));
+    } finally {
+      setBusy(null);
+      setConfirm(null);
+    }
+  };
+
+  if (!state) return <Section title="Sorteio do bingo"><p className="m-0 text-bark-soft">Carregando palavras…</p></Section>;
+  const { drawn, total } = state;
+  const last = drawn[drawn.length - 1];
+  const left = total - drawn.length;
+
+  return (
+    <Section title="Sorteio do bingo">
+      <div className="rounded-3xl bg-paper p-4 shadow-sm">
+        <p className="m-0 text-bark-soft">
+          {drawn.length === 0 ? `${total} palavras no saco. Nenhuma sorteada ainda.` : `Palavra ${drawn.length} de ${total}. Faltam ${left}.`}
+        </p>
+        {last && <p className="m-0 mt-1 break-words text-3xl font-bold" aria-live="polite">{last}</p>}
+        {error && <div className="mt-3"><Notice>{errorText(error)}</Notice></div>}
+        <Button className="mt-3 w-full min-h-16 text-xl" onClick={() => void act('draw', bingoDraw)} busy={busy === 'draw'} disabled={busy !== null || left === 0}>
+          {left === 0 ? 'Todas as palavras já saíram' : drawn.length === 0 ? 'Sortear a primeira palavra' : 'Sortear próxima palavra'}
+        </Button>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Button variant="soft" onClick={() => setConfirm('undo')} disabled={busy !== null || drawn.length === 0}>Desfazer última</Button>
+          <Button variant="danger" onClick={() => setConfirm('reset')} disabled={busy !== null || drawn.length === 0}>Recomeçar</Button>
+        </div>
+        {drawn.length > 1 && (
+          <>
+            <p className="m-0 mt-4 font-bold">Já saíram</p>
+            <p className="m-0 text-bark-soft">{drawn.slice(0, -1).reverse().join(', ')}</p>
+          </>
+        )}
+      </div>
+      {confirm === 'undo' && (
+        <Confirm title="Desfazer a última palavra?" confirmLabel="Desfazer" busy={busy === 'undo'}
+          body={<>“{last}” volta para o saco e some da TV. Use se tocou sem querer.</>}
+          onConfirm={() => void act('undo', bingoUndo)} onCancel={() => setConfirm(null)} />
+      )}
+      {confirm === 'reset' && (
+        <Confirm title="Recomeçar o bingo?" confirmLabel="Recomeçar bingo" busy={busy === 'reset'}
+          body={`As ${drawn.length} palavras já sorteadas voltam para o saco e a TV fica sem palavra. Não dá para desfazer.`}
+          onConfirm={() => void act('reset', bingoReset)} onCancel={() => setConfirm(null)} />
+      )}
+    </Section>
+  );
+}
+
 // ------------------------------------------------------------------ aba: quiz
 
 type Draft = Omit<Question, 'id'> & { id?: string };
@@ -201,6 +272,8 @@ export function QuizTab({ live }: { live: Live }) {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Question | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmAgain, setConfirmAgain] = useState<Question | null>(null);
+  const [usage, setUsage] = useState<Record<string, QuestionUsage>>({});
   const { patch } = usePatch(live);
   const round = live.round;
   const left = useCountdown(round && round.status === 'open' ? round.closes_at : null, live.now);
@@ -210,6 +283,12 @@ export function QuizTab({ live }: { live: Live }) {
     listQuestions().then(setQuestions).catch(() => setError('network'));
   }, []);
   useEffect(load, [load]);
+
+  // Quais perguntas já foram ao ar: recarrega sempre que a rodada muda.
+  const roundKey = `${round?.id ?? ''}:${round?.status ?? ''}`;
+  useEffect(() => {
+    questionUsage().then(setUsage).catch(() => undefined);
+  }, [roundKey]);
 
   const run = async (key: string, fn: () => Promise<unknown>) => {
     if (busy) return;
@@ -226,8 +305,10 @@ export function QuizTab({ live }: { live: Live }) {
   };
 
   const start = (q: Question) => run(q.id, async () => {
+    setConfirmAgain(null);
     await openRound(q.id);
     if (live.event?.tv_mode !== 'quiz') await patch({ tv_mode: 'quiz' });
+    setUsage(await questionUsage());
   });
 
   const clear = () => run('clear', async () => {
@@ -300,26 +381,56 @@ export function QuizTab({ live }: { live: Live }) {
         </Button>}>
         {questions === null && <p className="text-bark-soft">Carregando…</p>}
         {questions?.length === 0 && <Empty title="Nenhuma pergunta cadastrada" seed="perguntas">Crie a primeira em “Nova pergunta”.</Empty>}
+        {questions && questions.length > 0 && (
+          <p className="m-0 mb-3 text-bark-soft">
+            {(() => {
+              const done = questions.filter((q) => usage[q.id]).length;
+              return done === 0
+                ? 'Nenhuma pergunta foi ao ar ainda.'
+                : done === questions.length
+                  ? 'Todas as perguntas já foram ao ar.'
+                  : `${done} de ${questions.length} já foram ao ar. As que faltam estão em destaque.`;
+            })()}
+          </p>
+        )}
         <div className="grid gap-3">
-          {questions?.map((q) => (
-            <article key={q.id} className="rounded-3xl bg-paper p-4 shadow-sm">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <span className="rounded-full bg-leaf-soft px-3 py-1 text-leaf-deep">{q.kind === 'quiz' ? 'Quiz' : 'Enquete'}</span>
-                <span className="text-bark-soft">{q.duration_seconds} s</span>
-              </div>
-              <p className="m-0 mt-2 text-lg font-bold">{q.prompt}</p>
-              <p className="m-0 text-bark-soft">
-                {q.options.map((o, i) => `${LETTERS[i]}. ${o}${q.correct_index === i ? ' (certa)' : ''}`).join('   ')}
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button className="col-span-2" onClick={() => void start(q)} busy={busy === q.id} disabled={busy !== null || running || Boolean(live.event?.is_closed)}>
-                  Colocar no ar
-                </Button>
-                <Button variant="soft" onClick={() => setEditing(q)} disabled={busy !== null}>Editar</Button>
-                <Button variant="danger" onClick={() => setConfirmDelete(q)} disabled={busy !== null}>Excluir</Button>
-              </div>
-            </article>
-          ))}
+          {questions?.map((q) => {
+            const used = usage[q.id];
+            const onAir = Boolean(round && round.question_id === q.id);
+            return (
+              <article key={q.id}
+                className={`rounded-3xl border-2 p-4 shadow-sm ${onAir ? 'border-petal-deep bg-butter' : used ? 'border-transparent bg-paper/55' : 'border-transparent bg-paper'}`}>
+                <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                  <span className="rounded-full bg-leaf-soft px-3 py-1 text-leaf-deep">{q.kind === 'quiz' ? 'Quiz' : 'Enquete'}</span>
+                  <span className="text-bark-soft">{q.duration_seconds} s</span>
+                  {onAir && <span className="rounded-full bg-petal px-3 py-1 text-bark">No ar agora</span>}
+                  {used && !onAir && (
+                    <span className="rounded-full bg-bark px-3 py-1 text-paper">
+                      ✓ Já foi ao ar{used.times > 1 ? ` (${used.times} vezes)` : ''}
+                    </span>
+                  )}
+                </div>
+                <p className={`m-0 mt-2 text-lg font-bold ${used && !onAir ? 'text-bark-soft' : ''}`}>{q.prompt}</p>
+                <p className="m-0 text-bark-soft">
+                  {q.options.map((o, i) => `${LETTERS[i]}. ${o}${q.correct_index === i ? ' (certa)' : ''}`).join('   ')}
+                </p>
+                {used && (
+                  <p className="m-0 mt-1 text-sm text-bark-soft">
+                    {used.votes} {used.votes === 1 ? 'resposta recebida' : 'respostas recebidas'}
+                  </p>
+                )}
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button className="col-span-2" variant={used ? 'soft' : 'primary'}
+                    onClick={() => (used ? setConfirmAgain(q) : void start(q))} busy={busy === q.id}
+                    disabled={busy !== null || running || Boolean(live.event?.is_closed)}>
+                    {used ? 'Colocar no ar de novo' : 'Colocar no ar'}
+                  </Button>
+                  <Button variant="soft" onClick={() => setEditing(q)} disabled={busy !== null}>Editar</Button>
+                  <Button variant="danger" onClick={() => setConfirmDelete(q)} disabled={busy !== null}>Excluir</Button>
+                </div>
+              </article>
+            );
+          })}
         </div>
         {running && <p className="mt-3 text-bark-soft">Encerre a rodada aberta para colocar outra pergunta no ar.</p>}
       </Section>
@@ -328,6 +439,11 @@ export function QuizTab({ live }: { live: Live }) {
         <Confirm title="Excluir esta pergunta?" confirmLabel="Excluir pergunta" busy={busy === `del-${confirmDelete.id}`}
           body={<>“{confirmDelete.prompt}” sai da lista. Rodadas já realizadas e seus votos continuam guardados.</>}
           onConfirm={() => void remove(confirmDelete)} onCancel={() => setConfirmDelete(null)} />
+      )}
+      {confirmAgain && (
+        <Confirm title="Esta pergunta já foi ao ar" confirmLabel="Colocar de novo" busy={busy === confirmAgain.id}
+          body={<>“{confirmAgain.prompt}” já foi feita nesta festa. Abrir de novo começa uma rodada nova, com votação do zero.</>}
+          onConfirm={() => void start(confirmAgain)} onCancel={() => setConfirmAgain(null)} />
       )}
       {confirmClear && (
         <Confirm title="Tirar a rodada aberta da tela?" confirmLabel="Encerrar e tirar" busy={busy === 'clear'}
